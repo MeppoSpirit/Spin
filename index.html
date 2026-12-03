@@ -2,81 +2,109 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spin Match Predictor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calm, exact tool — a class checking where the spin lands
-   IDEA: a draft board: seats per site get taken in spin order
-   PICTURE: the two result cards with seat meters, live at the top
-   COLOUR and TYPE: ice ground, ink, one hot pink; Space Grotesk + Inter
-   LAYOUT: upload + lookup row, two result cards, seat table, tools below */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e6f4f9);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#b9dbe6,#1d4a5c);--mute:light-dark(#3d6372,#9cc2d0);--hot:#ff2e7e;--hot2:light-dark(#ffe0ec,#4a1430);--ok:light-dark(#0b6b8a,#7fd4f0)}
+/* VOICE: calm, exact, a little playful — it's a spin
+   IDEA: the spin wheel itself: every seat at every site is a slice
+   PICTURE: a wheel sized by spots that turns to your predicted site
+   COLOUR and TYPE: deep ink band, ice ground, hot pink pointer; Space Grotesk + Inter
+   LAYOUT: ink header (controls left, wheel right), result cards, seat table, tools */
+:root{color-scheme:light dark;--bg:light-dark(#e4f3f8,#04181f);--ink:light-dark(#06222e,#e6f4f9);--card:light-dark(#fff,#0a2a37);--line:light-dark(#c4e1ea,#17414f);--mute:light-dark(#46697a,#93b9c7);
+  --deep:#06222e;--deep2:#0c3a4b;--ice:#dff1f7;--hot:#ff2e7e;--hot2:light-dark(#ffe3ee,#43142d);--good:light-dark(#0a7a6a,#5fe0c5);--good2:light-dark(#d8f5ee,#0d3a33);--warn:light-dark(#a35a00,#ffc46b);--warn2:light-dark(#fff0d9,#3d2a0c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
-h1{font-size:clamp(32px,5vw,48px)}h2{font-size:22px;margin-bottom:12px}
-.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-.lede{color:var(--mute);max-width:68ch;margin:10px 0 0}
-.ctrl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:22px}
-.drop{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;background:var(--card);display:flex;align-items:center;gap:14px;flex-wrap:wrap;cursor:pointer;min-height:72px}
-.drop.over{border-color:var(--hot)}.drop b{font-weight:600}.drop small{color:var(--mute);display:block}
-.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
-.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
-.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-.find{display:flex;gap:10px;background:var(--card);border-radius:14px;padding:14px 16px;align-items:center;border:2px solid var(--line)}
-.find input{flex:1;font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
-.picks{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.picks button{font:14px Inter;min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:20px}
-.card{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--line)}
-.card h3{font-size:15px;font-family:Inter;font-weight:600;color:var(--mute);margin-bottom:6px}
-.big{font-size:clamp(34px,5vw,52px);margin:4px 0 6px}.big.none{color:var(--hot)}
-.sub{color:var(--mute);margin:0 0 14px}
-.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
-.bar .t{display:block;height:14px;border-radius:7px;background:var(--bg);overflow:hidden}.bar .f{display:block;height:100%;background:var(--ok);border-radius:7px;transition:width .5s}
-.bar.top .f{background:var(--hot)}.bar .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.empty{background:var(--card);border-radius:16px;padding:28px;margin-top:20px;color:var(--mute);border:1px solid var(--line)}
-table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card);border-radius:12px;overflow:hidden}
-th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute);font-weight:600}
-td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.mine td{background:var(--hot2)}tr.me td{background:var(--hot2);font-weight:600}
-.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}.pill.s{background:var(--hot2);color:var(--ink)}
-details{background:var(--card);border-radius:14px;border:1px solid var(--line);margin-top:14px}
-summary{cursor:pointer;padding:14px 18px;font-weight:600;min-height:44px}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+.hero{background:radial-gradient(120% 140% at 85% 20%,#0f4a5f 0%,var(--deep) 55%);color:var(--ice)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(20px,4vw,56px);align-items:center}
+.verse{margin:0 0 14px;font-size:14px;line-height:1.45;color:#a9cfdc;font-style:italic;max-width:56ch}.verse .sc{font-variant:small-caps;font-style:italic}.verse cite{font-style:normal;font-weight:600;color:#ff8fb8;white-space:nowrap;display:block;margin-top:3px;font-size:13px}
+h1{font-size:clamp(34px,5.2vw,54px)}h1 em{font-style:normal;color:var(--hot)}
+.lede{color:#a9cfdc;max-width:60ch;margin:14px 0 0}
+.ctrl{display:grid;gap:12px;margin-top:24px}
+.drop{border:1.5px dashed #3f7487;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:14px;cursor:pointer;background:rgba(255,255,255,.04);transition:border-color .2s,background .2s}
+.drop.over{border-color:var(--hot);background:rgba(255,46,126,.08)}.drop b{font-weight:600;color:#fff}.drop small{color:#8fb7c5;display:block;font-size:13px}
+.find{display:flex;gap:10px;background:#fff;border-radius:16px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.find input{flex:1;font:16px Inter,sans-serif;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:#06222e}
+.find input::placeholder{color:#6a8a98}.find input:disabled{cursor:not-allowed}
+.btn{display:inline-flex;align-items:center;justify-content:center;flex:none;font:600 16px Inter,sans-serif;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--hot);color:#fff;cursor:pointer;white-space:nowrap}
+.btn:disabled{background:#9db3bc;cursor:not-allowed}.btn.dark{background:var(--ice);color:var(--deep)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);min-height:44px}
+.btn:focus-visible,input:focus-visible,summary:focus-visible,.drop:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.picks{display:flex;gap:8px;flex-wrap:wrap}.picks button{font:14px Inter;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid #3f7487;background:transparent;color:var(--ice);cursor:pointer}
+.wheel{position:relative;aspect-ratio:1;max-width:340px;width:100%;justify-self:center}
+.wheel svg{width:100%;height:100%;display:block}#rot{transition:transform 1.6s cubic-bezier(.2,.8,.2,1)}
+.wheel .cap{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+.wheel .cap div{width:44%;font:600 13px/1.25 Inter;color:var(--ice)}.wheel .cap b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:clamp(16px,2.4vw,22px);line-height:1.1;color:#fff;margin-top:2px;overflow-wrap:break-word}.wheel .cap b.long{font-size:clamp(13px,1.7vw,17px)}
+main .band{padding-top:clamp(20px,3vw,36px)}
+.cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.card{background:var(--card);border-radius:20px;padding:24px;border:1px solid var(--line);box-shadow:0 1px 0 var(--line),0 12px 32px -18px rgba(6,34,46,.35)}
+.card .k{font-size:14px;font-weight:600;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}.tag.hot{background:var(--hot);color:#fff}
+.big{font-size:clamp(36px,5vw,52px);margin:10px 0 8px}.big.none{color:var(--hot)}
+.sub{color:var(--mute);margin:0 0 16px;max-width:52ch}
+.bar{display:grid;grid-template-columns:9em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.bar .t{display:block;height:12px;border-radius:6px;background:var(--bg);overflow:hidden}.bar .f{display:block;height:100%;background:#4f8ea3;border-radius:6px;transition:width .6s}
+.bar.top .f{background:var(--hot)}.bar .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.rk{font-size:11px;color:var(--mute);margin-left:4px}
+.empty{background:var(--card);border-radius:20px;padding:28px;color:var(--mute);border:1px solid var(--line)}
+h2{font-size:24px;margin:34px 0 6px}.hint{color:var(--mute);margin:0 0 14px;font-size:14px;max-width:80ch}
+.tbl{background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}tbody tr:last-child td{border-bottom:0}
+th{font-size:12.5px;color:var(--mute);font-weight:600;line-height:1.3;background:light-dark(#f4fafc,#0c3241)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}td.r{white-space:nowrap}
+td.site b{font-weight:600}td.site .rk{display:inline-block;margin-left:6px;background:var(--hot2);color:var(--ink);border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:600}
+td .of{color:var(--mute);font-size:12.5px}
+.chip{display:inline-block;min-width:3.6em;text-align:center;font-weight:600;font-size:13.5px;padding:3px 9px;border-radius:99px}
+.c-good{background:var(--good2);color:var(--good)}.c-mid{background:var(--warn2);color:var(--warn)}.c-bad{background:var(--hot2);color:var(--hot)}
+.lowseat{color:var(--warn);font-weight:600}.zero{color:var(--hot);font-weight:600}
+tr.mine td{background:light-dark(#fff7fa,#10303d)}
+details{background:var(--card);border-radius:16px;border:1px solid var(--line);margin-top:12px}
+summary{cursor:pointer;padding:14px 18px;font-weight:600;min-height:48px}
 details>div{padding:0 18px 18px}
-.spots{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.spots label{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:6px 6px 6px 12px;font-size:14px}
+.spots{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.spots label{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);border-radius:12px;padding:6px 6px 6px 12px;font-size:14px}
 .spots input{width:4.5em;font:16px Inter;min-height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:right;padding:0 8px}
-.warn{background:var(--hot2);border-radius:12px;padding:12px 16px;margin-top:14px;font-size:14px}
+.warn a{color:inherit;font-weight:600;text-underline-offset:2px}.warn{background:var(--warn2);color:var(--ink);border-radius:12px;padding:12px 16px;margin-bottom:12px;font-size:14px}
 .note{font-size:13px;color:var(--mute)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.scroll{overflow-x:auto}
-@media(max-width:760px){.ctrl,.cards{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:6.5em minmax(0,1fr) 3.5em}}
-@media(max-width:600px){.seats th,.seats td{padding:8px 6px}.seats th{white-space:normal}.seats .pill{display:block;width:max-content;margin-top:2px}}
-@media(prefers-reduced-motion:reduce){.bar .f{transition:none}}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--bg);color:var(--mute);white-space:nowrap}.pill.s{background:var(--hot2);color:var(--ink)}
+.scroll{overflow-x:auto}.sm{display:none}.now{display:none}.thsub{display:block;font-weight:500;font-size:11px;opacity:.8}.key{font-size:14.5px;font-weight:700;color:var(--ink)}.gtd{display:inline-block;min-width:2em;text-align:center;font-weight:700;color:var(--good);background:var(--good2);border-radius:99px;padding:1px 8px}.how p{margin:0 0 10px;font-size:15px;color:var(--ink)}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.wheel{max-width:260px;order:-1}.cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.key{font-size:12.5px}.lg{display:none}.sm{display:inline}.cur{display:none}th,td{padding:9px 5px}.gtd{min-width:0;padding:1px 6px}.now{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}.chip{min-width:0;padding:2px 6px;font-size:12px}table{font-size:13px}th,td{padding:9px 7px}th{font-size:11.5px}td.site .rk{display:block;width:max-content;margin:3px 0 0}.bar{grid-template-columns:7em minmax(0,1fr) 3em}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}.find{padding:6px}.btn{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){#rot,.bar .f{transition:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
-<header class="band"><div class="wrap">
-<h1>Where will your spin land?</h1>
-<p class="lede">Upload the spin sheet, then look yourself up by name or spin number. Fellows, then accommodations, are guaranteed their first choice, and those seats come out of the site's spots before spin #1. Everyone else picks in spin order and gets their highest-ranked site that still has a seat.</p>
+<header class="band hero"><div class="wrap">
+<div>
+<p class="verse">“The heart of man plans his way, but the <span class="sc">Lord</span> establishes his steps.” <cite>Proverbs 16:9 (ESV)</cite></p>
+<h1><em>Spin</em> Prediction!</h1>
+<p class="lede">Upload the spin sheet and look yourself up! Based on provided data with predictions to fill in the blanks.</p>
 <div class="ctrl">
-  <label class="drop" id="drop" for="file"><button class="btn" type="button" id="pick">Choose .xlsx</button><span id="fstat"><b>No sheet loaded</b><small>Drop the spin sheet here (.xlsx or .csv)</small></span><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></label>
+  <label class="drop" id="drop" for="file"><span class="btn dark" id="pick" role="button">Choose sheet</span><span id="fstat"><b>No sheet loaded</b><small>or drop the .xlsx here</small></span><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></label>
   <form class="find" id="find"><input id="q" list="names" placeholder="Your name or spin #" autocomplete="off" aria-label="Your name or spin number" disabled><datalist id="names"></datalist><button class="btn" id="go" disabled>Look up</button></form>
+  <div class="picks" id="picks"></div>
 </div>
-<div class="picks" id="picks"></div>
-<div id="out"><div class="empty">Load the sheet to see your two predictions: one using only the lists people have filled out, and one where straw people fill the blank rows, based on what everyone else picked.</div></div>
+</div>
+<div class="wheel" aria-hidden="true"><svg viewBox="-110 -110 220 220"><g id="rot"><g id="slices"></g></g><path d="M0,-108 L-8,-92 L8,-92 Z" fill="#ff2e7e"/><circle r="46" fill="#06222e"/><circle r="46" fill="none" stroke="#1c5568" stroke-width="1"/></svg><div class="cap"><div id="cap">Every slice is one site, sized by its spots</div></div></div>
 </div></header>
-<section class="band" style="padding-top:0"><div class="wrap" id="tools" hidden>
+<main><section class="band"><div class="wrap">
 <div id="warns"></div>
-<details id="dspots"><summary>Spots per site (<span id="tot"></span> total)</summary><div><div class="spots" id="spots"></div><div class="row"><button class="btn ghost" type="button" id="reset">Reset to defaults</button><span class="note">Changes rerun the match right away and are saved in this browser.</span></div></div></details>
-<details><summary>Sample straw scenario</summary><div><div class="row"><button class="btn ghost" type="button" id="reroll">Make a new set of straw people</button><span class="note" id="strawnote"></span></div><div class="scroll"><table class="stack" id="straw"></table></div></div></details>
-<details><summary>Everyone, using known lists only</summary><div><div class="scroll"><table class="stack" id="all"></table></div></div></details>
-<details><summary>How the prediction works</summary><div class="note" style="font-size:15px">
-<p><b>Known lists only:</b> rows with no sites listed are skipped, so they take no seats. This is the best case: seats can only get scarcer as more people fill in the sheet.</p>
-<p><b>Straw people:</b> every blank row (including a fellow with no choice) gets a copy of a randomly chosen classmate's real list, so the straw people follow the same patterns, list lengths included. A blank fellow takes their straw first choice. We run 2,000 rounds with new straw people each time and count where you land.</p>
-<p><b>Accommodations</b> with no sites listed are ignored in both predictions: they take no seat and aren't replaced by a straw person, since the number of real accommodations isn't known yet.</p>
-<p><b>Site names</b> are matched loosely (case, ", PA", typos like "Fisherville" or "Fisher"). Entries that match no site are ignored and listed in the warning box.</p>
-<p><b>No listed site open:</b> if every site on someone's list is full when their spin comes up, they're shown that way and don't take a seat in the spin order. The page can't know how leftover placements are handled.</p>
-</div></div></details>
-</div></section>
+<div id="out"><div class="empty">Load the sheet to see two predictions: one using only the lists people have filled out, and one where straw people fill the blank rows based on what everyone else picked.</div></div>
+<div id="tools" hidden>
+<h2>More detail</h2>
+<details id="dspots"><summary>Spots per site (<span id="tot"></span> total)</summary><div><div class="spots" id="spots"></div><div class="row"><button class="btn ghost" type="button" id="reset">Reset to defaults</button><span class="note">Changes rerun everything right away and are saved in this browser.</span></div></div></details>
+<details><summary>Sample straw scenario</summary><div><div class="row"><button class="btn ghost" type="button" id="reroll">Make a new set of straw people</button><span class="note" id="strawnote"></span></div><div class="scroll tbl"><table class="stack" id="straw"></table></div></div></details>
+<details><summary>Everyone, using current lists only</summary><div><div class="scroll tbl"><table class="stack" id="all"></table></div></div></details>
+<details><summary>How the prediction works</summary><div class="how">
+<p><b>Current lists only:</b> blank rows are skipped, so they take no seats. This is the best case: seats only get scarcer as more people fill in the sheet.</p>
+<p><b>Straw people:</b> every blank spin row (and a fellow with no choice) gets a copy of a randomly chosen classmate's real list, so straw people follow the class's real patterns, list lengths included. The match runs 2,000 times with new straw people each time.</p>
+<p><b>Predicted availability</b> is the share of those rounds where the site still had at least one seat at your turn. <b>Predicted remaining spots</b> is the average number of seats left at your turn. <b>Likely worst</b> is a cautious estimate: how many seats would be left if the blank rows ahead of you pick that site more than usual (technically, the 10th-percentile round). <b>Guaranteed</b> is the true worst case: current spots remaining minus every blank row ahead of you, as if all of them chose that site. It's usually 0, but anything above 0 is a sure seat no matter what anyone puts down. A site that's open 100% of the time but averages 1 seat is not a safe bet, since real people don't follow the averages.</p>
+<p><b>Accommodations</b> with no sites listed are ignored in both predictions: they take no seat and aren't replaced by a straw person.</p>
+<p><b>Site names</b> are matched loosely (case, ", PA", typos like "Fisherville"). Entries that match no listed site are ignored.</p>
+</div></details>
+</div>
+</div></section></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>{
 const SITES=[["Butler",6],["Lynchburg",54],["Petersburg",18],["Danville",8],["Chesapeake",10],["Palestine",8],["Fishersville",4],["Galax",6],["Norfolk",18],["Fredericksburg",10],["New Albany",9],["Tupelo",3],["Halifax",6],["Racine",4]];
@@ -113,89 +141,107 @@ function runMatch(people,lists,caps,target){const left=caps.slice();const out=ne
 function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function strawLists(people,rand){const donors=people.filter(p=>!p.guar&&p.known);
   return people.map(p=>{if(p.known)return {list:p.list,straw:false};if(p.type==="accom")return {list:[],straw:false,ignored:true};if(!donors.length)return {list:[],straw:true};const d=donors[Math.floor(rand()*donors.length)];return {list:p.guar?[d.list[0]]:d.list.slice(),straw:true,from:d.label}})}
-function simulate(people,caps,N,seed){const rand=rng(seed);const n=people.length,S=caps.length;
-  const res=Array.from({length:n},()=>new Float64Array(S+1));const open=Array.from({length:n},()=>new Float64Array(S));
+function simulate(people,caps,N,seed){const rand=rng(seed);const n=people.length,S=caps.length,MC=Math.max(1,...caps)+1;
+  const res=Array.from({length:n},()=>new Float64Array(S+1));const open=Array.from({length:n},()=>new Float64Array(S));const rem=Array.from({length:n},()=>new Uint32Array(S*MC));
   for(let it=0;it<N;it++){const sl=strawLists(people,rand).map(x=>x.list);const left=caps.slice();
-    for(let p=0;p<n;p++){for(let s=0;s<S;s++)if(left[s]>0)open[p][s]++;const L=sl[p];if(!L.length)continue;
+    for(let p=0;p<n;p++){for(let s=0;s<S;s++){const l=left[s]>0?left[s]:0;if(l>0)open[p][s]++;rem[p][s*MC+(l<MC?l:MC-1)]++}
+      const L=sl[p];if(!L.length)continue;
       if(people[p].guar){res[p][L[0]]++;left[L[0]]--;continue}
       let got=-1;for(const s of L)if(left[s]>0){got=s;break}if(got>=0){left[got]--;res[p][got]++}else res[p][S]++}}
-  return {res,open,N}}
+  return {res,open,rem,MC,N}}
+// average and low-percentile seats left at site s on person p's turn
+function seatStats(sim,p,s,q){const {rem,MC,N}=sim,h=rem[p];let sum=0,cum=0,lo=-1;
+  for(let k=0;k<MC;k++){const c=h[s*MC+k];sum+=c*k;cum+=c;if(lo<0&&cum>=q*N)lo=k}return {avg:sum/N,lo:lo<0?0:lo}}
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const DEF=SITES.map(s=>s[1]);let caps=DEF.slice();
 try{const s=JSON.parse(localStorage.getItem("spinCaps2")||"null");if(Array.isArray(s)&&s.length===caps.length)caps=s.map(Number)}catch(e){}
-let D=null,known=null,sim=null,sel=null,seed=1;
-const SN=i=>i<0?"No listed site open":SITES[i][0];
+let D=null,known=null,sim=null,sel=null,seed=1,rot=0;
+const SN=i=>i<0?"A leftover site":SITES[i][0];
 const pct=x=>x>=99.95?"100%":x<0.05?"0%":(x<1?x.toFixed(1):Math.round(x))+"%";
 const who=p=>p.label+(p.name?" · "+p.name:"");
+const PAL=["#0f4a5f","#13596f","#0c3d4f","#176478","#0e4456","#115268"];
+
+function wheel(){const tot=caps.reduce((a,b)=>a+b,0)||1;let a0=0,h="",tx="";const g=document.getElementById("slices");const rad=d=>d*Math.PI/180;
+  SITES.forEach((s,k)=>{const span=caps[k]/tot*360;s.mid=null;if(span<=0)return;const a1=a0+span,R=100,
+    p=t=>[R*Math.sin(rad(t)),-R*Math.cos(rad(t))].map(v=>v.toFixed(2)).join(",");
+    h+='<path id="sl'+k+'" d="'+(span>=359.9?"M0,-100 A100,100 0 1 1 -0.01,-100 Z":"M0,0 L"+p(a0)+" A"+R+","+R+" 0 "+(span>180?1:0)+" 1 "+p(a1)+" Z")+'" fill="'+PAL[k%PAL.length]+'" stroke="#06222e" stroke-width=".8"/>';
+    const m=(a0+a1)/2,name=s[0],L=41,rc=70,fs=Math.min(9.5,L/(name.length*0.56),2*(rc-L/2+4)*Math.sin(rad(Math.min(span,120)/2))*0.85);
+    const x=rc*Math.sin(rad(m)),y=-rc*Math.cos(rad(m));
+    tx+='<text id="tx'+k+'" data-m="'+m.toFixed(2)+'" x="'+x.toFixed(2)+'" y="'+y.toFixed(2)+'" fill="#cdeaf3" font-family="Inter,sans-serif" font-size="'+fs.toFixed(2)+'" font-weight="600" text-anchor="middle" dominant-baseline="central">'+esc(name)+'</text>';
+    s.mid=m;a0=a1});g.innerHTML=h+tx;orient(rot)}
+function orient(r){document.querySelectorAll("#slices text").forEach(e=>{const m=+e.dataset.m,f=((m+r)%360+360)%360;e.setAttribute("transform","rotate("+(m-90+(f>180?180:0)).toFixed(2)+" "+e.getAttribute("x")+" "+e.getAttribute("y")+")")})}
+function spinTo(k){if(k==null||k<0||SITES[k].mid==null)return;
+  document.querySelectorAll("#slices path").forEach(e=>e.setAttribute("fill",PAL[+e.id.slice(2)%PAL.length]));document.querySelectorAll("#slices text").forEach(e=>e.setAttribute("fill","#cdeaf3"));
+  const el=$("sl"+k);if(el)el.setAttribute("fill","#ff2e7e");const te=$("tx"+k);if(te)te.setAttribute("fill","#fff");
+  const target=-SITES[k].mid;rot=rot-((rot-target)%360+360)%360-360;orient(rot);$("rot").style.transform="rotate("+rot+"deg)"}
 
 function load(file){const r=new FileReader();$("fstat").innerHTML="<b>Reading…</b>";
   r.onload=()=>{try{const wb=XLSX.read(new Uint8Array(r.result),{type:"array"});let rows=null;
     for(const n of wb.SheetNames){const x=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true});if(x.some(rw=>rw&&rw.some(c=>/spin/i.test(String(c??""))))){rows=x;break}}
     if(!rows)throw new Error("No sheet has a 'Spin Number' column.");
-    D=parseRows(rows);const k=D.people.filter(p=>p.known).length,na=D.people.filter(p=>p.type==="accom").length;
-    $("fstat").innerHTML="<b>"+esc(file.name)+"</b><small>"+D.people.length+" rows · "+(na?na+" accommodation rows · ":"")+k+" filled out · "+(D.people.length-k)+" blank</small>";
+    D=parseRows(rows);const k=D.people.filter(p=>p.known).length,na=D.people.filter(p=>p.type==="accom"&&p.known).length;
+    $("fstat").innerHTML="<b>"+esc(file.name)+"</b><small>"+k+" lists filled out"+(na?" · "+na+" accommodations":"")+" · "+D.people.filter(p=>!p.known&&p.type==="spin").length+" blank spins</small>";
     $("names").innerHTML=D.people.map(p=>'<option value="'+esc(p.name?p.name+" ("+p.label+")":p.label)+'">').join("");
     $("q").disabled=$("go").disabled=false;$("tools").hidden=false;recompute();
     if(sel!=null&&D.people[sel])show(sel);else $("out").innerHTML='<div class="empty">Sheet loaded. Type your name or spin number above.</div>';$("q").focus();
   }catch(e){$("fstat").innerHTML="<b>Couldn't read that file</b><small>"+esc(e.message)+"</small>"}};r.readAsArrayBuffer(file)}
 
-function recompute(){if(!D)return;known=runMatch(D.people,D.people.map(p=>p.list),caps,-1);sim=simulate(D.people,caps,2000,7);
-  $("tot").textContent=caps.reduce((a,b)=>a+b,0);renderSpots();renderWarn();renderAll();renderStraw();if(sel!=null)show(sel)}
+function recompute(){try{if(!D)return;known=runMatch(D.people,D.people.map(p=>p.list),caps,-1);sim=simulate(D.people,caps,2000,7);
+  $("tot").textContent=caps.reduce((a,b)=>a+b,0);wheel();renderSpots();renderWarn();renderAll();renderStraw();if(sel!=null)show(sel)}
+  catch(err){$("out").innerHTML='<div class="empty"><b>Something went wrong running the match:</b> '+esc(err.message)+"</div>";console.error(err)}}
 
-function find(q){q=q.trim().toLowerCase();if(!q)return[];const P=D.people;const m=q.match(/\((.+)\)$/);if(m)q=m[1];
-  const f=q.match(/^fellow\s*(\d+)$/);if(f)return P.map((p,i)=>i).filter(i=>P[i].fellow&&P[i].spin==f[1]);
-  const n=q.replace(/^#/,"");if(/^\d+$/.test(n))return P.map((p,i)=>i).filter(i=>P[i].type==="spin"&&P[i].spin==+n);
-  const lb=P.map((p,i)=>i).filter(i=>P[i].label.toLowerCase()===q);if(lb.length)return lb;
-  return P.map((p,i)=>i).filter(i=>P[i].name.toLowerCase().includes(q))}
+function find(q){q=q.trim().toLowerCase();if(!q)return[];const P=D.people,I=P.map((p,i)=>i);const m=q.match(/\((.+)\)$/);if(m)q=m[1];
+  const f=q.match(/^fellow\s*(\d+)$/);if(f)return I.filter(i=>P[i].fellow&&P[i].spin==f[1]);
+  const n=q.replace(/^#/,"");if(/^\d+$/.test(n))return I.filter(i=>P[i].type==="spin"&&P[i].spin==+n);
+  const lb=I.filter(i=>P[i].label.toLowerCase()===q);if(lb.length)return lb;
+  return I.filter(i=>P[i].name.toLowerCase().includes(q))}
 
 $("find").addEventListener("submit",e=>{e.preventDefault();if(!D)return;const r=find($("q").value);$("picks").innerHTML="";
   if(!r.length){$("out").innerHTML='<div class="empty">No one matches “'+esc($("q").value)+'”. Try your spin number.</div>';return}
-  if(r.length>1){$("picks").innerHTML=r.map(i=>'<button type="button" data-i="'+i+'">'+esc(who(D.people[i]))+"</button>").join("")}
-  show(r[0])});
+  if(r.length>1)$("picks").innerHTML=r.map(i=>'<button type="button" data-i="'+i+'">'+esc(who(D.people[i]))+"</button>").join("");
+  show(r[0]);document.getElementById("out").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
 $("picks").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b)show(+b.dataset.i)});
 
 function bars(counts,N,mine){const rows=[];counts.forEach((c,s)=>{if(c>0)rows.push([s,c/N*100])});rows.sort((a,b)=>b[1]-a[1]);
-  return rows.filter(r=>r[1]>=0.5||r===rows[0]).map((r,j)=>'<div class="bar'+(j===0?" top":"")+'"><span>'+esc(r[0]===SITES.length?"No listed site open":SITES[r[0]][0])+(mine&&mine.includes(r[0])?' <span class="pill">#'+(mine.indexOf(r[0])+1)+"</span>":"")+'</span><span class="t"><span class="f" style="width:'+r[1].toFixed(1)+'%"></span></span><span class="n">'+pct(r[1])+"</span></div>").join("")}
+  return rows.filter((r,j)=>r[1]>=0.5||j===0).slice(0,8).map((r,j)=>'<div class="bar'+(j===0?" top":"")+'"><span>'+esc(r[0]===SITES.length?"A leftover site":SITES[r[0]][0])+(mine&&mine.includes(r[0])?'<span class="rk">#'+(mine.indexOf(r[0])+1)+"</span>":"")+'</span><span class="t"><span class="f" style="width:'+r[1].toFixed(1)+'%"></span></span><span class="n">'+pct(r[1])+"</span></div>").join("")}
+const chip=x=>'<span class="chip '+(x>=80?"c-good":x>=40?"c-mid":"c-bad")+'">'+pct(x)+"</span>";
+const seat=(v,dec)=>{const s=dec?v.toFixed(1):String(v);return v<0.05?'<span class="zero">'+(dec?"0":s)+"</span>":v<2?'<span class="lowseat">'+s+"</span>":s};
 
-function show(i){sel=i;const p=D.people[i];const ahead=D.people.slice(0,i);const kAhead=ahead.filter(x=>x.known).length,bAhead=ahead.length-kAhead,sAhead=ahead.filter(x=>!x.known&&x.type!=="accom").length;
-  const snap=runMatch(D.people,D.people.map(x=>x.list),caps,i).snap;let c1,c2;
+function show(i){try{show0(i)}catch(err){$("out").innerHTML='<div class="empty"><b>Something went wrong showing this result:</b> '+esc(err.message)+"</div>";console.error(err)}}
+function show0(i){sel=i;const p=D.people[i];const ahead=D.people.slice(0,i);const kAhead=ahead.filter(x=>x.known).length,sAhead=ahead.filter(x=>!x.known&&x.type!=="accom").length;
+  const snap=runMatch(D.people,D.people.map(x=>x.list),caps,i).snap.map(v=>Math.max(0,v));let c1,c2,pick=null;
   if(p.known){const a=known.out[i];const rk=p.guar?1:p.list.indexOf(a)+1;
-    c1='<div class="big'+(a<0?" none":"")+'">'+esc(SN(a))+'</div><p class="sub">'+(a<0?"Every site on your list is full by your spin.":p.guar?(p.fellow?"Fellows":"Accommodations")+" are guaranteed their first choice.":"Your #"+rk+" choice of "+p.list.length+".")+" "+kAhead+" filled-out lists ahead of you; "+bAhead+" blank rows skipped.</p>";
-    const res=sim.res[i];let best=0;res.forEach((c,s)=>{if(c>res[best])best=s});
-    const r1=res[p.list[0]]/sim.N*100;
-    c2='<div class="big'+(best===SITES.length?" none":"")+'">'+esc(best===SITES.length?"No listed site open":SITES[best][0])+'</div><p class="sub">Most likely, '+pct(res[best]/sim.N*100)+" of 2,000 rounds. Chance of your first choice: "+pct(r1)+".</p>"+bars([...res],sim.N,p.list)}
-  else{c1='<div class="big none">No list yet</div><p class="sub">This row hasn\'t been filled out. The seat table below shows what\'s still open at your spin.</p>';
-    c2='<div class="big none">No list yet</div><p class="sub">Fill out your sites to get a prediction. Below: the chance each site still has a seat when your spin comes up.</p>'}
-  const op=sim.open[i];
-  const tr=SITES.map((s,k)=>{const r=p.list.indexOf(k);return '<tr class="'+(r>=0?"mine":"")+'"><td>'+esc(s[0])+(r>=0?' <span class="pill s">your #'+(r+1)+"</span>":"")+'</td><td class="r">'+caps[k]+'</td><td class="r">'+snap[k]+'</td><td class="r">'+pct(op[k]/sim.N*100)+"</td></tr>"});
-  const ord=p.known?SITES.map((s,k)=>k).sort((a,b)=>{const x=p.list.indexOf(a),y=p.list.indexOf(b);return (x<0?99:x)-(y<0?99:y)||op[b]-op[a]}):SITES.map((s,k)=>k).sort((a,b)=>op[b]-op[a]);
-  $("out").innerHTML='<div class="cards"><div class="card"><h3>'+esc(who(p))+" · known lists only</h3>"+c1+'</div><div class="card"><h3>With straw people in '+sAhead+" blank rows ahead</h3>"+c2+'</div></div><h2 style="margin-top:26px">Seats when your spin comes up</h2><div class="scroll"><table class="seats"><thead><tr><th>Site</th><th class="r">Spots</th><th class="r">Left, known lists</th><th class="r">Still open, straw</th></tr></thead><tbody>'+ord.map(k=>tr[k]).join("")+"</tbody></table></div>";
-  $("q").value=p.name?p.name+" ("+p.label+")":p.label}
+    c1='<div class="big'+(a<0?" none":"")+'">'+esc(SN(a))+'</div><p class="sub">'+(a<0?"Every site on your list is full by your spin.":p.guar?(p.fellow?"Fellows":"Accommodations")+" are guaranteed their first choice.":"Your #"+rk+" choice of "+p.list.length+".")+" "+kAhead+" filled-out lists ahead of you.</p>";
+    const res=sim.res[i];let best=0;res.forEach((c,s)=>{if(c>res[best])best=s});pick=best<SITES.length?best:a;
+    c2='<div class="big'+(best===SITES.length?" none":"")+'">'+esc(best===SITES.length?"A leftover site":SITES[best][0])+'</div><p class="sub">Most likely: '+pct(res[best]/sim.N*100)+" of rounds. Chance of your first choice: "+pct(res[p.list[0]]/sim.N*100)+".</p>"+bars([...res],sim.N,p.list)}
+  else{c1='<div class="big none">No list yet</div><p class="sub">This row hasn\'t been filled out. The table below shows what\'s open when your spin comes up.</p>';
+    c2='<div class="big none">No list yet</div><p class="sub">Fill out your sites to get a prediction. The table shows how likely each site is to still have a seat at your turn.</p>'}
+  const rows=SITES.map((s,k)=>{const r=p.list.indexOf(k),st=seatStats(sim,i,k,0.1),av=sim.open[i][k]/sim.N*100;
+    return {k,r,html:'<tr class="'+(r>=0?"mine":"")+'"><td class="site"><b>'+esc(s[0])+"</b>"+(r>=0?'<span class="rk">#'+(r+1)+"</span>":"")+'<span class="now">'+snap[k]+" of "+caps[k]+' left now</span></td><td class="r cur">'+seat(snap[k])+' <span class="of">/ '+caps[k]+'</span></td><td class="r">'+(Math.max(0,snap[k]-sAhead)>0?'<span class="gtd">'+Math.max(0,snap[k]-sAhead)+"</span>":'<span class="of">0</span>')+'</td><td class="r">'+seat(st.lo)+'</td><td class="r">'+seat(st.avg,true)+'</td><td class="r">'+chip(av)+"</td></tr>",av}});
+  rows.sort((a,b)=>p.known?((a.r<0?99:a.r)-(b.r<0?99:b.r)||b.av-a.av):b.av-a.av);
+  $("out").innerHTML='<div class="cards"><div class="card"><div class="k">'+esc(who(p))+'<span class="tag">Current lists only</span></div>'+c1+'</div><div class="card"><div class="k">Prediction<span class="tag hot">'+sAhead+" blank row"+(sAhead===1?"":"s")+" ahead</span></div>"+c2+'</div></div><h2>Seats when your spin comes up</h2><p class="hint"><b>Guaranteed</b>: seats left even if every blank row ahead of you ('+sAhead+') takes that site. <b>Likely worst</b>: a cautious estimate. It is how many seats would be left if the blank rows ahead of you pick that site more than usual. The real number will usually be the same or better.</p><div class="scroll tbl"><table><thead><tr><th>Site</th><th class="r cur key">Current spots remaining</th><th class="r"><span class="lg">Guaranteed</span><span class="sm">Sure</span></th><th class="r"><span class="lg">Likely worst</span><span class="sm">Worst</span></th><th class="r key"><span class="lg">Predicted remaining spots</span><span class="sm">Predicted</span></th><th class="r"><span class="lg">Predicted availability</span><span class="sm">Open</span></th></tr></thead><tbody>'+rows.map(r=>r.html).join("")+"</tbody></table></div>";
+  $("q").value=p.name?p.name+" ("+p.label+")":p.label;
+  $("cap").innerHTML=pick!=null&&pick>=0?"Most likely<b"+(SITES[pick][0].length>10?' class="long"':"")+">"+esc(SITES[pick][0])+"</b>":esc(who(p))+"<b>No list yet</b>";spinTo(pick)}
 
 function renderSpots(){$("spots").innerHTML=SITES.map((s,k)=>'<label for="sp'+k+'">'+esc(s[0])+'<input id="sp'+k+'" type="number" min="0" inputmode="numeric" value="'+caps[k]+'" data-k="'+k+'"></label>').join("")}
 $("spots").addEventListener("change",e=>{const k=e.target.dataset.k;if(k==null)return;caps[k]=Math.max(0,Math.floor(+e.target.value||0));try{localStorage.setItem("spinCaps2",JSON.stringify(caps))}catch(x){}recompute();$("dspots").open=true});
 $("reset").addEventListener("click",()=>{caps=DEF.slice();try{localStorage.removeItem("spinCaps2")}catch(x){}recompute()});
 
-function renderWarn(){const t=D.people.filter(p=>p.known||p.type!=="accom").length,c=caps.reduce((a,b)=>a+b,0);let h="";
-  if(D.warnings.length)h+='<div class="warn"><b>Ignored entries that match no site:</b> '+D.warnings.map(w=>"“"+esc(w.value)+"” ("+esc(w.who.join(", "))+")").join("; ")+"</div>";
-  const ov=SITES.map((s,k)=>[s[0],known.left[k]]).filter(x=>x[1]<0);if(ov.length)h+='<div class="warn"><b>Guaranteed seats exceed spots:</b> '+ov.map(x=>esc(x[0])+" is over by "+(-x[1])).join("; ")+". Check the spot counts.</div>";
-  if(t>c)h+='<div class="warn"><b>More people ('+t+") than spots ("+c+").</b> Some people will end up with no listed site open.</div>";
-  const bf=D.people.filter(p=>p.fellow&&!p.known),ba=D.people.filter(p=>p.type==="accom"&&!p.known);if(ba.length)h+='<div class="warn">'+ba.length+" accommodation row"+(ba.length>1?"s have":" has")+" no sites listed. They're ignored in both predictions (no seat, no straw person).</div>";if(bf.length)h+='<div class="warn">'+esc(bf.map(p=>who(p)).join(", "))+" left the choice blank. They're skipped in the known-only results and get a straw first choice in the simulation.</div>";
-  $("warns").innerHTML=h}
+function renderWarn(){$("warns").innerHTML='<div class="warn"><b>Note:</b> The data is based off of '+caps[8]+" spots for Norfolk, "+caps[13]+" for Racine, and "+caps[12]+' for Halifax. These numbers can be <a href="#dspots" id="tospots">adjusted at the bottom of the webpage</a>.</div>'}
+$("warns").addEventListener("click",e=>{if(!e.target.closest("#tospots"))return;e.preventDefault();if($("tools").hidden)return;$("dspots").open=true;$("dspots").scrollIntoView({behavior:"smooth",block:"center"})});
 
 function listTxt(L){return L.length?L.map(s=>SITES[s][0]).join(" › "):"—"}
-function renderAll(){$("all").innerHTML='<thead><tr><th>Spin</th><th>Name</th><th>Gets</th><th>Choice</th></tr></thead><tbody>'+D.people.map((p,i)=>{const a=known.out[i];
-  return "<tr"+(i===sel?' class="me"':"")+"><td>"+esc(p.label)+"</td><td>"+esc(p.name||(p.known?"(no name)":""))+"</td><td>"+(a==null?'<span class="pill">blank</span>':esc(SN(a)))+'</td><td class="r">'+(a!=null&&a>=0?"#"+(p.guar?1:p.list.indexOf(a)+1):"")+"</td></tr>"}).join("")+"</tbody>"}
-
+function renderAll(){$("all").innerHTML='<thead><tr><th>Spin</th><th>Name</th><th>Gets</th><th class="r">Choice</th></tr></thead><tbody>'+D.people.map((p,i)=>{const a=known.out[i];
+  return "<tr><td>"+esc(p.label)+"</td><td>"+esc(p.name||(p.known?"(no name)":""))+"</td><td>"+(a==null?'<span class="pill">blank</span>':esc(SN(a)))+'</td><td class="r">'+(a!=null&&a>=0?"#"+(p.guar?1:p.list.indexOf(a)+1):"")+"</td></tr>"}).join("")+"</tbody>"}
 function renderStraw(){const L=strawLists(D.people,rng(seed));const r=runMatch(D.people,L.map(x=>x.list),caps,-1);
   $("strawnote").textContent=L.filter(x=>x.straw).length+" straw people, each copying a real classmate's list.";
   $("straw").innerHTML='<thead><tr><th>Spin</th><th>Who</th><th>List</th><th>Gets</th></tr></thead><tbody>'+D.people.map((p,i)=>{const x=L[i];
-    return "<tr"+(i===sel?' class="me"':"")+"><td>"+esc(p.label)+"</td><td>"+(x.straw?'<span class="pill s">straw, copy of '+esc(x.from||"")+"</span>":x.ignored?esc(p.name||"")+' <span class="pill">blank accommodation, ignored</span>':esc(p.name||"(no name)"))+"</td><td>"+esc(listTxt(x.list))+"</td><td>"+esc(r.out[i]==null?"—":SN(r.out[i]))+"</td></tr>"}).join("")+"</tbody>"}
+    return "<tr><td>"+esc(p.label)+"</td><td>"+(x.straw?'<span class="pill s">straw, copy of '+esc(x.from||"")+"</span>":x.ignored?esc(p.name||"")+' <span class="pill">blank, ignored</span>':esc(p.name||"(no name)"))+"</td><td>"+esc(listTxt(x.list))+"</td><td>"+esc(r.out[i]==null?"—":SN(r.out[i]))+"</td></tr>"}).join("")+"</tbody>"}
 $("reroll").addEventListener("click",()=>{seed++;renderStraw()});
 
-$("pick").addEventListener("click",e=>{e.preventDefault();$("file").click()});
+wheel();renderWarn();
 $("file").addEventListener("change",e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=""});
 const dz=$("drop");["dragenter","dragover"].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add("over")}));
 ["dragleave","drop"].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove("over")}));

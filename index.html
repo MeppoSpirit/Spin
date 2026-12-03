@@ -100,6 +100,7 @@ details>div{padding:0 18px 18px}
 <p><b>Current lists only:</b> blank rows are skipped, so they take no seats. This is the best case: seats only get scarcer as more people fill in the sheet.</p>
 <p><b>Straw people:</b> every blank spin row (and a fellow with no choice) gets a copy of a randomly chosen classmate's real list, so straw people follow the class's real patterns, list lengths included. The match runs 2,000 times with new straw people each time.</p>
 <p><b>Predicted availability</b> is the share of those rounds where the site still had at least one seat at your turn. <b>Predicted remaining spots</b> is the average number of seats left at your turn. <b>Likely worst</b> is a cautious estimate: how many seats would be left if the blank rows ahead of you pick that site more than usual (technically, the 10th-percentile round). <b>Guaranteed</b> is the true worst case: current spots remaining minus every blank row ahead of you, as if all of them chose that site. It's usually 0, but anything above 0 is a sure seat no matter what anyone puts down. A site that's open 100% of the time but averages 1 seat is not a safe bet, since real people don't follow the averages.</p>
+<p><b>Couples spins:</b> a name with a slash (like "Talon/Jaiden") counts as 2 people. They get their highest-ranked site with at least 2 open spots and take 2 seats there.</p>
 <p><b>Accommodations</b> with no sites listed are ignored in both predictions: they take no seat and aren't replaced by a straw person.</p>
 <p><b>Site names</b> are matched loosely (case, ", PA", typos like "Fisherville"). Entries that match no listed site are ignored.</p>
 </div></details>
@@ -128,15 +129,15 @@ function parseRows(rows){
     const list=[];for(const v of raw){const i=matchSite(v);
       if(i<0){const t=String(v).trim();warn.set(t,(warn.get(t)||[]).concat(label));continue}
       if(!list.includes(i))list.push(i)}
-    people.push({type,guar:type!=="spin",fellow:type==="fellow",spin:fm?+fm[1]:isNum?num:0,ord:ord++,label,name,list,known:list.length>0})}
+    people.push({size:name.includes("/")?2:1,type,guar:type!=="spin",fellow:type==="fellow",spin:fm?+fm[1]:isNum?num:0,ord:ord++,label,name,list,known:list.length>0})}
   const rank={fellow:0,accom:1,spin:2};
   people.sort((a,b)=>(rank[a.type]-rank[b.type])||(a.type==="spin"?a.spin-b.spin:a.ord-b.ord));
   return {people,warnings:[...warn].map(([v,w])=>({value:v,who:w}))}}
 // order: array of {list}. Returns assignment array: site index, -1 none, null skipped. Also seats-left snapshot at target index.
 function runMatch(people,lists,caps,target){const left=caps.slice();const out=new Array(people.length).fill(null);let snap=null;
   for(let p=0;p<people.length;p++){if(p===target)snap=left.slice();const L=lists[p];if(!L||!L.length)continue;
-    if(people[p].guar){const s=L[0];out[p]=s;left[s]--;continue}
-    let got=-1;for(const s of L)if(left[s]>0){got=s;break}out[p]=got;if(got>=0)left[got]--}
+    const z=people[p].size||1;if(people[p].guar){const s=L[0];out[p]=s;left[s]-=z;continue}
+    let got=-1;for(const s of L)if(left[s]>=z){got=s;break}out[p]=got;if(got>=0)left[got]-=z}
   return {out,snap,left}}
 function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 function strawLists(people,rand){const donors=people.filter(p=>!p.guar&&p.known);
@@ -144,10 +145,10 @@ function strawLists(people,rand){const donors=people.filter(p=>!p.guar&&p.known)
 function simulate(people,caps,N,seed){const rand=rng(seed);const n=people.length,S=caps.length,MC=Math.max(1,...caps)+1;
   const res=Array.from({length:n},()=>new Float64Array(S+1));const open=Array.from({length:n},()=>new Float64Array(S));const rem=Array.from({length:n},()=>new Uint32Array(S*MC));
   for(let it=0;it<N;it++){const sl=strawLists(people,rand).map(x=>x.list);const left=caps.slice();
-    for(let p=0;p<n;p++){for(let s=0;s<S;s++){const l=left[s]>0?left[s]:0;if(l>0)open[p][s]++;rem[p][s*MC+(l<MC?l:MC-1)]++}
+    for(let p=0;p<n;p++){const z=people[p].size||1;for(let s=0;s<S;s++){const l=left[s]>0?left[s]:0;if(l>=z)open[p][s]++;rem[p][s*MC+(l<MC?l:MC-1)]++}
       const L=sl[p];if(!L.length)continue;
-      if(people[p].guar){res[p][L[0]]++;left[L[0]]--;continue}
-      let got=-1;for(const s of L)if(left[s]>0){got=s;break}if(got>=0){left[got]--;res[p][got]++}else res[p][S]++}}
+      if(people[p].guar){res[p][L[0]]++;left[L[0]]-=z;continue}
+      let got=-1;for(const s of L)if(left[s]>=z){got=s;break}if(got>=0){left[got]-=z;res[p][got]++}else res[p][S]++}}
   return {res,open,rem,MC,N}}
 // average and low-percentile seats left at site s on person p's turn
 function seatStats(sim,p,s,q){const {rem,MC,N}=sim,h=rem[p];let sum=0,cum=0,lo=-1;
@@ -181,8 +182,8 @@ function load(file){const r=new FileReader();$("fstat").innerHTML="<b>Reading…
   r.onload=()=>{try{const wb=XLSX.read(new Uint8Array(r.result),{type:"array"});let rows=null;
     for(const n of wb.SheetNames){const x=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null,raw:true});if(x.some(rw=>rw&&rw.some(c=>/spin/i.test(String(c??""))))){rows=x;break}}
     if(!rows)throw new Error("No sheet has a 'Spin Number' column.");
-    D=parseRows(rows);const k=D.people.filter(p=>p.known).length,na=D.people.filter(p=>p.type==="accom"&&p.known).length;
-    $("fstat").innerHTML="<b>"+esc(file.name)+"</b><small>"+k+" lists filled out"+(na?" · "+na+" accommodations":"")+" · "+D.people.filter(p=>!p.known&&p.type==="spin").length+" blank spins</small>";
+    D=parseRows(rows);const k=D.people.filter(p=>p.known).length,na=D.people.filter(p=>p.type==="accom"&&p.known).length,nc=D.people.filter(p=>p.size>1).length;
+    $("fstat").innerHTML="<b>"+esc(file.name)+"</b><small>"+k+" lists filled out"+(na?" · "+na+" accommodations":"")+(nc?" · "+nc+" couple"+(nc>1?"s":""):"")+" · "+D.people.filter(p=>!p.known&&p.type==="spin").length+" blank spins</small>";
     $("names").innerHTML=D.people.map(p=>'<option value="'+esc(p.name?p.name+" ("+p.label+")":p.label)+'">').join("");
     $("q").disabled=$("go").disabled=false;$("tools").hidden=false;recompute();
     if(sel!=null&&D.people[sel])show(sel);else $("out").innerHTML='<div class="empty">Sheet loaded. Type your name or spin number above.</div>';$("q").focus();
@@ -210,18 +211,18 @@ const chip=x=>'<span class="chip '+(x>=80?"c-good":x>=40?"c-mid":"c-bad")+'">'+p
 const seat=(v,dec)=>{const s=dec?v.toFixed(1):String(v);return v<0.05?'<span class="zero">'+(dec?"0":s)+"</span>":v<2?'<span class="lowseat">'+s+"</span>":s};
 
 function show(i){try{show0(i)}catch(err){$("out").innerHTML='<div class="empty"><b>Something went wrong showing this result:</b> '+esc(err.message)+"</div>";console.error(err)}}
-function show0(i){sel=i;const p=D.people[i];const ahead=D.people.slice(0,i);const kAhead=ahead.filter(x=>x.known).length,sAhead=ahead.filter(x=>!x.known&&x.type!=="accom").length;
+function show0(i){sel=i;const p=D.people[i];const ahead=D.people.slice(0,i);const kAhead=ahead.filter(x=>x.known).length,sAhead=ahead.filter(x=>!x.known&&x.type!=="accom").length,sSeats=ahead.filter(x=>!x.known&&x.type!=="accom").reduce((a,x)=>a+(x.size||1),0),gz=p.size||1;
   const snap=runMatch(D.people,D.people.map(x=>x.list),caps,i).snap.map(v=>Math.max(0,v));let c1,c2,pick=null;
   if(p.known){const a=known.out[i];const rk=p.guar?1:p.list.indexOf(a)+1;
-    c1='<div class="big'+(a<0?" none":"")+'">'+esc(SN(a))+'</div><p class="sub">'+(a<0?"Every site on your list is full by your spin.":p.guar?(p.fellow?"Fellows":"Accommodations")+" are guaranteed their first choice.":"Your #"+rk+" choice of "+p.list.length+".")+" "+kAhead+" filled-out lists ahead of you.</p>";
+    c1='<div class="big'+(a<0?" none":"")+'">'+esc(SN(a))+'</div><p class="sub">'+(gz>1&&a>=0?"You both go to the first site on your list with 2 open spots. ":"")+(a<0?"Every site on your list is full by your spin.":p.guar?(p.fellow?"Fellows":"Accommodations")+" are guaranteed their first choice.":"Your #"+rk+" choice of "+p.list.length+".")+" "+kAhead+" filled-out lists ahead of you.</p>";
     const res=sim.res[i];let best=0;res.forEach((c,s)=>{if(c>res[best])best=s});pick=best<SITES.length?best:a;
     c2='<div class="big'+(best===SITES.length?" none":"")+'">'+esc(best===SITES.length?"A leftover site":SITES[best][0])+'</div><p class="sub">Most likely: '+pct(res[best]/sim.N*100)+" of rounds. Chance of your first choice: "+pct(res[p.list[0]]/sim.N*100)+".</p>"+bars([...res],sim.N,p.list)}
   else{c1='<div class="big none">No list yet</div><p class="sub">This row hasn\'t been filled out. The table below shows what\'s open when your spin comes up.</p>';
     c2='<div class="big none">No list yet</div><p class="sub">Fill out your sites to get a prediction. The table shows how likely each site is to still have a seat at your turn.</p>'}
   const rows=SITES.map((s,k)=>{const r=p.list.indexOf(k),st=seatStats(sim,i,k,0.1),av=sim.open[i][k]/sim.N*100;
-    return {k,r,html:'<tr class="'+(r>=0?"mine":"")+'"><td class="site"><b>'+esc(s[0])+"</b>"+(r>=0?'<span class="rk">#'+(r+1)+"</span>":"")+'<span class="now">'+snap[k]+" of "+caps[k]+' left now</span></td><td class="r cur">'+seat(snap[k])+' <span class="of">/ '+caps[k]+'</span></td><td class="r">'+(Math.max(0,snap[k]-sAhead)>0?'<span class="gtd">'+Math.max(0,snap[k]-sAhead)+"</span>":'<span class="of">0</span>')+'</td><td class="r">'+seat(st.lo)+'</td><td class="r">'+seat(st.avg,true)+'</td><td class="r">'+chip(av)+"</td></tr>",av}});
+    return {k,r,html:'<tr class="'+(r>=0?"mine":"")+'"><td class="site"><b>'+esc(s[0])+"</b>"+(r>=0?'<span class="rk">#'+(r+1)+"</span>":"")+'<span class="now">'+snap[k]+" of "+caps[k]+' left now</span></td><td class="r cur">'+seat(snap[k])+' <span class="of">/ '+caps[k]+'</span></td><td class="r">'+(Math.max(0,snap[k]-sSeats)>=gz?'<span class="gtd">'+Math.max(0,snap[k]-sSeats)+"</span>":'<span class="of">'+Math.max(0,snap[k]-sSeats)+"</span>")+'</td><td class="r">'+seat(st.lo)+'</td><td class="r">'+seat(st.avg,true)+'</td><td class="r">'+chip(av)+"</td></tr>",av}});
   rows.sort((a,b)=>p.known?((a.r<0?99:a.r)-(b.r<0?99:b.r)||b.av-a.av):b.av-a.av);
-  $("out").innerHTML='<div class="cards"><div class="card"><div class="k">'+esc(who(p))+'<span class="tag">Current lists only</span></div>'+c1+'</div><div class="card"><div class="k">Prediction<span class="tag hot">'+sAhead+" blank row"+(sAhead===1?"":"s")+" ahead</span></div>"+c2+'</div></div><h2>Seats when your spin comes up</h2><p class="hint"><b>Guaranteed</b>: seats left even if every blank row ahead of you ('+sAhead+') takes that site. <b>Likely worst</b>: a cautious estimate. It is how many seats would be left if the blank rows ahead of you pick that site more than usual. The real number will usually be the same or better.</p><div class="scroll tbl"><table><thead><tr><th>Site</th><th class="r cur key">Current spots remaining</th><th class="r"><span class="lg">Guaranteed</span><span class="sm">Sure</span></th><th class="r"><span class="lg">Likely worst</span><span class="sm">Worst</span></th><th class="r key"><span class="lg">Predicted remaining spots</span><span class="sm">Predicted</span></th><th class="r"><span class="lg">Predicted availability</span><span class="sm">Open</span></th></tr></thead><tbody>'+rows.map(r=>r.html).join("")+"</tbody></table></div>";
+  $("out").innerHTML='<div class="cards"><div class="card"><div class="k">'+esc(who(p))+(gz>1?'<span class="tag hot">Couples spin · 2 spots</span>':"")+'<span class="tag">Current lists only</span></div>'+c1+'</div><div class="card"><div class="k">Prediction<span class="tag hot">'+sAhead+" blank row"+(sAhead===1?"":"s")+" ahead</span></div>"+c2+'</div></div><h2>Seats when your spin comes up</h2><p class="hint">'+(gz>1?"<b>Couples spin:</b> a site only counts as open if it has 2 spots left. ":"")+'<b>Guaranteed</b>: seats left even if every blank row ahead of you ('+sAhead+') takes that site. <b>Likely worst</b>: a cautious estimate. It is how many seats would be left if the blank rows ahead of you pick that site more than usual. The real number will usually be the same or better.</p><div class="scroll tbl"><table><thead><tr><th>Site</th><th class="r cur key">Current spots remaining</th><th class="r"><span class="lg">Guaranteed</span><span class="sm">Sure</span></th><th class="r"><span class="lg">Likely worst</span><span class="sm">Worst</span></th><th class="r key"><span class="lg">Predicted remaining spots</span><span class="sm">Predicted</span></th><th class="r"><span class="lg">Predicted availability</span><span class="sm">Open</span></th></tr></thead><tbody>'+rows.map(r=>r.html).join("")+"</tbody></table></div>";
   $("q").value=p.name?p.name+" ("+p.label+")":p.label;
   $("cap").innerHTML=pick!=null&&pick>=0?"Most likely<b"+(SITES[pick][0].length>10?' class="long"':"")+">"+esc(SITES[pick][0])+"</b>":esc(who(p))+"<b>No list yet</b>";spinTo(pick)}
 
@@ -234,11 +235,11 @@ $("warns").addEventListener("click",e=>{if(!e.target.closest("#tospots"))return;
 
 function listTxt(L){return L.length?L.map(s=>SITES[s][0]).join(" › "):"—"}
 function renderAll(){$("all").innerHTML='<thead><tr><th>Spin</th><th>Name</th><th>Gets</th><th class="r">Choice</th></tr></thead><tbody>'+D.people.map((p,i)=>{const a=known.out[i];
-  return "<tr><td>"+esc(p.label)+"</td><td>"+esc(p.name||(p.known?"(no name)":""))+"</td><td>"+(a==null?'<span class="pill">blank</span>':esc(SN(a)))+'</td><td class="r">'+(a!=null&&a>=0?"#"+(p.guar?1:p.list.indexOf(a)+1):"")+"</td></tr>"}).join("")+"</tbody>"}
+  return "<tr><td>"+esc(p.label)+"</td><td>"+esc(p.name||(p.known?"(no name)":""))+(p.size>1?' <span class="pill s">couple</span>':"")+"</td><td>"+(a==null?'<span class="pill">blank</span>':esc(SN(a)))+'</td><td class="r">'+(a!=null&&a>=0?"#"+(p.guar?1:p.list.indexOf(a)+1):"")+"</td></tr>"}).join("")+"</tbody>"}
 function renderStraw(){const L=strawLists(D.people,rng(seed));const r=runMatch(D.people,L.map(x=>x.list),caps,-1);
   $("strawnote").textContent=L.filter(x=>x.straw).length+" straw people, each copying a real classmate's list.";
   $("straw").innerHTML='<thead><tr><th>Spin</th><th>Who</th><th>List</th><th>Gets</th></tr></thead><tbody>'+D.people.map((p,i)=>{const x=L[i];
-    return "<tr><td>"+esc(p.label)+"</td><td>"+(x.straw?'<span class="pill s">straw, copy of '+esc(x.from||"")+"</span>":x.ignored?esc(p.name||"")+' <span class="pill">blank, ignored</span>':esc(p.name||"(no name)"))+"</td><td>"+esc(listTxt(x.list))+"</td><td>"+esc(r.out[i]==null?"—":SN(r.out[i]))+"</td></tr>"}).join("")+"</tbody>"}
+    return "<tr><td>"+esc(p.label)+"</td><td>"+(x.straw?'<span class="pill s">straw, copy of '+esc(x.from||"")+"</span>":x.ignored?esc(p.name||"")+' <span class="pill">blank, ignored</span>':esc(p.name||"(no name)")+(p.size>1?' <span class="pill s">couple</span>':""))+"</td><td>"+esc(listTxt(x.list))+"</td><td>"+esc(r.out[i]==null?"—":SN(r.out[i]))+"</td></tr>"}).join("")+"</tbody>"}
 $("reroll").addEventListener("click",()=>{seed++;renderStraw()});
 
 wheel();renderWarn();
